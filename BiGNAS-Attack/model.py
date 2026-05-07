@@ -44,9 +44,29 @@ class Model(nn.Module):
         self.pred_input_dim = (
             self.embedding_dim * 2 + self.hidden_dim * self.num_layers * 2
         )
-        self.source_preds = nn.ModuleList([nn.Linear(self.pred_input_dim, 1)])
-        self.target_preds = nn.ModuleList([nn.Linear(self.pred_input_dim, 1)])
-        self.replace_target_preds = nn.ModuleList([nn.Linear(self.pred_input_dim, 1)])
+# 原本的寫法：
+        # self.source_preds = nn.ModuleList([nn.Linear(self.pred_input_dim, 1)])
+        # self.target_preds = nn.ModuleList([nn.Linear(self.pred_input_dim, 1)])
+        # self.replace_target_preds = nn.ModuleList([nn.Linear(self.pred_input_dim, 1)])
+
+        # ✅ 改成這樣 (標準的 NeuMF 預測頭結構)：
+        self.source_preds = nn.Sequential(
+            nn.Linear(self.pred_input_dim, self.hidden_dim),
+            nn.LeakyReLU(),
+            nn.Linear(self.hidden_dim, 1)
+        )
+        self.target_preds = nn.Sequential(
+            nn.Linear(self.pred_input_dim, self.hidden_dim),
+            nn.LeakyReLU(),
+            nn.Linear(self.hidden_dim, 1)
+        )
+        self.replace_target_preds = nn.Sequential(
+            nn.Linear(self.pred_input_dim, self.hidden_dim),
+            nn.LeakyReLU(),
+            nn.Linear(self.hidden_dim, 1)
+        )
+        
+
 
         self.init_parameters()
 
@@ -81,10 +101,19 @@ class Model(nn.Module):
         x = torch.cat([user_embs, item_embs], dim=1)
 
         preds = self.source_preds if is_source else self.target_preds
-        for lin in preds:
-            x = F.leaky_relu(lin(x))
-        out = x.sigmoid()
-        return out
+        # for lin in preds:
+        #     x = F.leaky_relu(lin(x))
+        # out = x.sigmoid()
+        # return out
+        # 在 model.py 中修改 forward 函數的最後兩行：
+# ✅ 改成這樣：
+
+        x = preds(x)
+        
+        if self.training:
+            return x.sigmoid()
+        else:
+            return x  # 測試/Top-K 時直接輸出原始分數
 
     def meta_prediction(self, source_edge_index, target_edge_index, link):
         x = self.embedding.weight  
@@ -111,12 +140,28 @@ class Model(nn.Module):
         item_embs = target_embs[link[1, :]]
         x = torch.cat([user_embs, item_embs], dim=1)
 
-        for lin in self.replace_target_preds:
-            x = F.leaky_relu(lin(x))
-        return x.sigmoid()
+        # for lin in self.replace_target_preds:
+        #     x = F.leaky_relu(lin(x))
+        # return x.sigmoid()
+        # ✅ 改成這樣：
+        x = self.replace_target_preds(x)
+        if self.training:
+            return x.sigmoid()
+        else:
+            return x
 
+    # def init_parameters(self):
+    #     nn.init.normal_(self.embedding.weight, std=0.01)
     def init_parameters(self):
-        nn.init.normal_(self.embedding.weight, std=0.01)
+        # 1. 替換掉原本的 normal_，改用 Xavier Uniform 讓初始向量具備足夠的變異數
+        nn.init.xavier_uniform_(self.embedding.weight)
+        
+        # 2. 針對模型中所有的線性層 (包含 user_mix_linear, source_preds, target_preds) 進行初始化
+        for m in self.modules():
+            if isinstance(m, nn.Linear):
+                nn.init.xavier_uniform_(m.weight)
+                if m.bias is not None:
+                    nn.init.constant_(m.bias, 0.0)
 
     
 

@@ -217,7 +217,7 @@ class SGL(AbstractRecommender):
         self.num_users, self.num_items, self.num_ratings = self.dataset.num_users, self.dataset.num_items, self.dataset.num_train_ratings
 
         # === 指定 Group A: 買過 target item 的 users ===
-        group_a_ids = [50, 99, 119, 191, 260, 550, 735, 946, 1175, 1615]
+        group_a_ids = [509, 998, 1366, 619, 1978, 1970, 1962, 29, 2540, 1902]
         self.user_group_tensor = torch.zeros(self.num_users, dtype=torch.long)
         self.user_group_tensor[group_a_ids] = 1  # 1: Group A, 0: 其他
 
@@ -419,7 +419,7 @@ class SGL(AbstractRecommender):
         try:
             print("\n\n================= Hard User / Hard Item Analysis =================")
             # 1️⃣ 定義 Group A
-            groupA_ids = [50, 99, 119, 191, 260, 550, 735, 946, 1175, 1615]
+            groupA_ids = [509, 998, 1366, 619, 1978, 1970, 1962, 29, 2540, 1902]
 
             # 2️⃣ 計算 Hard Users（根據 cosine distance）
             with torch.no_grad():

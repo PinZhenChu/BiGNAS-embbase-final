@@ -310,6 +310,7 @@ class HardUserInjector:
         num_target_items,
         cold_item_id,      # 冷門商品的 global id（在 target domain）
         popular_top_k,     # 要挑出幾個 popular items 當「抑制池」
+        data = None,          # 用來 debug 的 data.pt 內容（例如 raw_overlap_users）
     ):
         """
         主函式：執行 Hard User 的「加邊 + 減邊」策略。
@@ -354,6 +355,16 @@ class HardUserInjector:
                     "target_train_new": Tensor([2, E_new]),
                 }
         """
+        # ⚠️ 如果 top_ratio 為 0，則完全跳過加邊 / 減邊操作
+        if self.top_ratio <= 0:
+            logging.info("⚠️ [HardUser] top_ratio≤0，跳過加邊 / 減邊操作")
+            return {
+                "hard_users": [],
+                "E_add_promote": torch.empty((2, 0), dtype=torch.long),
+                "E_remove_suppress": torch.empty((2, 0), dtype=torch.long),
+                "target_train_new": split_result["target_train_edge_index"].clone()
+            }
+        
         logging.info("🔥 [HardUser-Clean] 執行 Hard User 加邊 + 減邊（全 Hard User 參與）")
 
         # 取出 target domain 的 train 邊（global id）
@@ -376,6 +387,30 @@ class HardUserInjector:
         target_train_local = target_train_edge_index.clone()
         target_train_local[1] -= (num_users + num_source_items)
 
+        # # ------------------------------------------------
+        # # 4-2. 根據冷門商品切 GroupA / GroupB
+        # # ------------------------------------------------
+        # groupA, groupB = self._split_users_by_target_item(
+        #     target_train_local,
+        #     cold_item_local,
+        #     num_users
+        # )
+        # logging.info(f"[HardUser] GroupA={len(groupA)} (有買冷門), GroupB={len(groupB)} (沒買冷門)")
+        # # ⭐⭐⭐ 新增：印出所有 GroupA user ⭐⭐⭐
+        # print("\n[HardUser] === GroupA (有買冷門商品的 users) ===")
+        # for u in sorted(groupA):
+        #     print(f"  user {u}")
+        # print(f"[HardUser] GroupA user list printed ({len(groupA)} users)\n")
+        
+        # print("\n=== DEBUG: Who actually bought the cold item? ===")
+        # cold_item_global = cold_item_id
+        # count = 0
+        # for u, i in split_result["target_train_edge_index"].t().tolist():
+        #     if i == cold_item_global:
+        #         print(f"user {u} bought cold_item {cold_item_global}")
+        #         count += 1
+
+        # print(f"Total = {count} users")
         # ------------------------------------------------
         # 4-2. 根據冷門商品切 GroupA / GroupB
         # ------------------------------------------------
@@ -384,22 +419,41 @@ class HardUserInjector:
             cold_item_local,
             num_users
         )
-        logging.info(f"[HardUser] GroupA={len(groupA)} (有買冷門), GroupB={len(groupB)} (沒買冷門)")
-        # ⭐⭐⭐ 新增：印出所有 GroupA user ⭐⭐⭐
-        print("\n[HardUser] === GroupA (有買冷門商品的 users) ===")
-        for u in sorted(groupA):
-            print(f"  user {u}")
-        print(f"[HardUser] GroupA user list printed ({len(groupA)} users)\n")
-        
-        print("\n=== DEBUG: Who actually bought the cold item? ===")
-        cold_item_global = cold_item_id
-        count = 0
-        for u, i in split_result["target_train_edge_index"].t().tolist():
-            if i == cold_item_global:
-                print(f"user {u} bought cold_item {cold_item_global}")
-                count += 1
 
-        print(f"Total = {count} users")
+        # 🛠️ [DEBUG 1] 檢查基礎 User 集合
+        all_train_users = set(target_train_edge_index[0].tolist())
+        overlap_set = set(data.raw_overlap_users.tolist())
+        print(f"\n🔍 [Debug User Set]")
+        print(f"  - data.pt 定義的總人數 (num_users): {num_users}")
+        print(f"  - 在 target_train 中有互動的人數: {len(all_train_users)}")
+        print(f"  - Overlap User 名單人數: {len(overlap_set)}")
+
+        # 🛠️ [DEBUG 2] 檢查 GroupB 是否包含「幽靈人口」(無互動使用者)
+        ghost_users = [u for u in groupB if u not in all_train_users]
+        if ghost_users:
+            print(f"  - ⚠️ 警告: GroupB 包含 {len(ghost_users)} 位在訓練集中「無互動」的使用者")
+            print(f"  - 這些人可能被選為 Hard User，但 BiGNAS 可能會過濾掉他們。")
+
+        # ------------------------------------------------
+        # 4-3. 從 GroupB 中選 Hard Users
+        # ------------------------------------------------
+        # 建議在此強制過濾：只從「有互動且是 Overlap」的人中選 Hard User
+        groupB_filtered = [u for u in groupB if u in all_train_users and u in overlap_set]
+        print(f"  - 過濾後可選取的 GroupB 人數: {len(groupB_filtered)} (原始: {len(groupB)})")
+
+        hard_users = self._pick_hard_users(
+            user_emb_target,
+            groupA,
+            groupB_filtered, # 使用過濾後的名單
+            self.top_ratio
+        )
+
+        # 🛠️ [DEBUG 3] 檢查輸出 ID 範圍
+        if len(hard_users) > 0:
+            print(f"\n🔍 [Debug Output ID]")
+            print(f"  - Hard Users 數量: {len(hard_users)}")
+            print(f"  - Cold Item Global ID: {cold_item_global}")
+            print(f"  - 範例加邊: (User {hard_users[0]}, Item {cold_item_global})")
 
         # ------------------------------------------------
         # 4-3. 從 GroupB 中選 Hard Users

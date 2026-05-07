@@ -1,0 +1,77 @@
+2026-05-01 17:41:00.150: my pid: 664200
+2026-05-01 17:41:00.150: model: model.general_recommender.SGL
+2026-05-01 17:41:00.150: Dataset: all_data, users=2809, items=73582, ratings=85936
+2026-05-01 17:41:00.150: NeuRec:[NeuRec]:
+recommender=SGL
+dataset=all_data
+source_domain=amazon-cd
+target_domain=amazon-kitchen
+file_column=UI
+sep=','
+gpu_id=1
+gpu_mem=0.99
+metric=["Precision", "Recall", "NDCG"]
+top_k=[20]
+test_thread=8
+test_batch_size=128
+seed=2021
+start_testing_epoch=0
+
+SGL:[hyperparameters]:
+aug_type=ED
+reg=1e-4
+embed_size=64
+n_layers=3
+ssl_reg=0.5
+ssl_ratio=0.1
+ssl_temp=0.2
+ssl_mode=both_side
+lr=0.001
+learner=adam
+adj_type=pre
+epochs=1000
+batch_size=2048
+num_negatives=1
+param_init=xavier_uniform
+stddev=0.01
+verbose=1
+stop_cnt=10
+pretrain_flag=0
+save_flag=0
+
+Command line:
+recommender=SGL
+dataset=all_data
+aug_type=ED
+reg=1e-4
+n_layers=3
+ssl_reg=0.5
+ssl_ratio=0.1
+ssl_temp=0.2
+gpu_id=1
+2026-05-01 17:41:01.050: metrics:	Precision@20	Recall@20   	NDCG@20     
+2026-05-01 17:41:57.166: [iter 1 : loss : 5.5296 = 0.6923 + 4.8373 + 0.0000, time: 56.116400]
+2026-05-01 17:41:57.167: epoch 1:	No test data
+2026-05-01 17:42:51.210: [iter 2 : loss : 5.4432 = 0.6917 + 4.7515 + 0.0000, time: 53.866821]
+2026-05-01 17:42:51.210: epoch 2:	No test data
+2026-05-01 17:43:45.001: [iter 3 : loss : 5.4093 = 0.6913 + 4.7180 + 0.0000, time: 53.615738]
+2026-05-01 17:43:45.002: epoch 3:	No test data
+2026-05-01 17:44:38.777: [iter 4 : loss : 5.3874 = 0.6909 + 4.6965 + 0.0000, time: 53.605247]
+2026-05-01 17:44:38.778: epoch 4:	No test data
+2026-05-01 17:45:32.490: [iter 5 : loss : 5.3733 = 0.6906 + 4.6827 + 0.0000, time: 53.541484]
+2026-05-01 17:45:32.490: epoch 5:	No test data
+2026-05-01 17:46:26.852: [iter 6 : loss : 5.3643 = 0.6904 + 4.6739 + 0.0000, time: 54.199441]
+2026-05-01 17:46:26.852: epoch 6:	No test data
+2026-05-01 17:47:22.384: [iter 7 : loss : 5.3571 = 0.6902 + 4.6669 + 0.0000, time: 55.335082]
+2026-05-01 17:47:22.384: epoch 7:	No test data
+2026-05-01 17:48:16.414: [iter 8 : loss : 5.3522 = 0.6901 + 4.6621 + 0.0000, time: 53.867614]
+2026-05-01 17:48:16.414: epoch 8:	No test data
+2026-05-01 17:49:09.771: [iter 9 : loss : 5.3467 = 0.6899 + 4.6568 + 0.0000, time: 53.189576]
+2026-05-01 17:49:09.771: epoch 9:	No test data
+2026-05-01 17:50:03.006: [iter 10 : loss : 5.3432 = 0.6897 + 4.6535 + 0.0000, time: 53.072977]
+2026-05-01 17:50:03.007: epoch 10:	No test data
+2026-05-01 17:50:03.007: Early stopping is trigger at epoch: 10
+2026-05-01 17:50:03.007: best_result@epoch 0:
+
+2026-05-01 17:50:03.007: 		0.0000      	0.0000      
+2026-05-01 17:50:03.028: export_final_embeddings done: /mnt/sda1/sherry/BiGNAS/BiGNAS-embbase-final/SGL-Torch/dataset/all_data/pretrain-embeddings/SGL/final/

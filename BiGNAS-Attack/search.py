@@ -6,13 +6,14 @@ import time
 import wandb
 import numpy as np
 import torch
+import os
+import random
 
 from hard_user_injector import HardUserInjector
 from utils import set_logging, set_seed
 from dataset import CrossDomain
 from model import Model, Perceptor
 from train import train
-
 
 def debug_cold_item_counts(split_result, cold_item_id):
     """
@@ -117,6 +118,7 @@ def search(args):
             num_target_items=args.num_target_items,
             cold_item_id=args.cold_item_id,
             popular_top_k=args.popular_top_k,
+            data= data
         )
 
         logging.info(
@@ -175,7 +177,7 @@ def search(args):
     perceptor = Perceptor(args)
     logging.info(f"model: {model}")
 
-    train(model, perceptor, data, args, split_result)
+    train(model, perceptor, data, args, split_result, summary=summary)
 
 
 
@@ -185,7 +187,7 @@ if __name__ == "__main__":
     # Device
     parser.add_argument("--seed", type=int, default=2023)
     parser.add_argument("--device", type=str, default="cuda:1")
-    parser.add_argument("--num-workers", type=int, default=6)
+    parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument("--search", action="store_true")
     parser.add_argument("--use-meta", action="store_true")
     parser.add_argument("--use-source", action="store_true")
@@ -252,7 +254,8 @@ if __name__ == "__main__":
 
     # SGL embedding
     parser.add_argument("--sgl-dir-target", type=str,
-        default="/mnt/sda1/sherry/BiGNAS/SGL-BiGNAS/BiGNAS-Attack/logs/sgl_emb/")
+        default="/mnt/sda1/sherry/BiGNAS/BiGNAS-embbase-final/BiGNAS-Attack/logs/sgl_emb")
 
     args = parser.parse_args()
+
     search(args)
